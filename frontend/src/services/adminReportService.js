@@ -1,5 +1,5 @@
 
-import { API_URL } from "./reportService.js";
+import { API_URL, apiFetch } from "./api.js";
 
 // Retrieve reports for the administrator
 export async function getAdminReports({
@@ -10,6 +10,9 @@ export async function getAdminReports({
   limit = 10,
   signal,
 } = {}) {
+  if (!API_URL) {
+    throw new Error("Backend API URL is not configured.");
+  }
 
   const params = new URLSearchParams();
 
@@ -28,62 +31,29 @@ export async function getAdminReports({
   params.append("page", page);
   params.append("limit", limit);
 
-  const response = await fetch(
-    `${API_URL}/api/admin/reports?${params.toString()}`,
-    { signal }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.message || "Could not retrieve reports."
-    );
-  }
-
-  return result;
+  return apiFetch(`/admin/reports?${params.toString()}`, {
+    signal,
+  });
 }
-
 
 // Approve a report
 export async function approveReport(reportId) {
-
-  const response = await fetch(
-    `${API_URL}/api/admin/reports/${reportId}/approve`,
-    {
-      method: "PATCH",
-    }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.message || "Could not approve report."
-    );
+  if (!API_URL) {
+    throw new Error("Backend API URL is not configured.");
   }
 
-  return result;
+  return apiFetch(`/admin/reports/${reportId}/approve`, {
+    method: "PATCH",
+  });
 }
-
 
 // Reject a report
 export async function rejectReport(reportId) {
-
-  const response = await fetch(
-    `${API_URL}/api/admin/reports/${reportId}/reject`,
-    {
-      method: "PATCH",
-    }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.message || "Could not reject report."
-    );
+  if (!API_URL) {
+    throw new Error("Backend API URL is not configured.");
   }
 
-  return result;
+  return apiFetch(`/admin/reports/${reportId}/reject`, {
+    method: "PATCH",
+  });
 }

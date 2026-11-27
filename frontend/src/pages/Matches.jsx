@@ -35,7 +35,9 @@ function getImageUrl(imagePath) {
     return imagePath;
   }
 
-  return `${API_URL.replace(/\/$/, "")}${
+  const serverUrl = API_URL.replace(/\/api\/?$/, "");
+
+  return `${serverUrl}${
     imagePath.startsWith("/") ? "" : "/"
   }${imagePath}`;
 }

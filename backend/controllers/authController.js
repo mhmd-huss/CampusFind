@@ -67,7 +67,7 @@ export async function login(req, res) {
     }
 
     const [rows] = await pool.query(
-      "SELECT id, first_name, last_name, email, password_hash, role, status FROM users WHERE email = ?",
+      "SELECT id, first_name, last_name, email, phone, password_hash, role, status FROM users WHERE email = ?",
       [email.trim().toLowerCase()],
     );
 
@@ -98,6 +98,7 @@ export async function login(req, res) {
         firstName: user.first_name,
         lastName: user.last_name,
         email: user.email,
+        phone: user.phone,
         role: user.role,
       },
     });

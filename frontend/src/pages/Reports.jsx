@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api.js";
 import {
   Search,
   SlidersHorizontal,
@@ -42,7 +44,9 @@ function formatDate(value) {
 function getImageUrl(imagePath) {
   if (!imagePath) return null;
 
-  return `${API_URL.replace(/\/$/, "")}${imagePath}`;
+  const serverUrl = API_URL.replace(/\/api\/?$/, "");
+
+  return `${serverUrl}${imagePath}`;
 }
 
 export default function Reports() {
@@ -69,6 +73,14 @@ export default function Reports() {
 
   // Selected report for the details modal
   const [selectedReport, setSelectedReport] = useState(null);
+  const navigate = useNavigate();
+
+  // Claim form
+  const [showClaimForm, setShowClaimForm] = useState(false);
+  const [claimMessage, setClaimMessage] = useState("");
+  const [claimError, setClaimError] = useState("");
+  const [claimSuccess, setClaimSuccess] = useState("");
+  const [claimSubmitting, setClaimSubmitting] = useState(false);
 
   // Retrieve reports whenever search, filters or page changes
   useEffect(() => {
@@ -112,6 +124,49 @@ export default function Reports() {
     return () => controller.abort();
 
   }, [search, typeFilter, categoryFilter, page]);
+
+  async function handleClaimSubmit(event) {
+  event.preventDefault();
+
+  if (!selectedReport) return;
+
+  const message = claimMessage.trim();
+
+  if (!message) {
+    setClaimError("Please explain why this item belongs to you.");
+    return;
+  }
+
+  if (message.length > 1000) {
+    setClaimError("Your message must be 1000 characters or less.");
+    return;
+  }
+
+  try {
+    setClaimSubmitting(true);
+    setClaimError("");
+
+    await apiFetch("/claims", {
+      method: "POST",
+      body: JSON.stringify({
+        reportId: selectedReport.id,
+        message,
+      }),
+    });
+
+    setClaimSuccess(
+      "Your claim has been submitted successfully and is awaiting administrator review."
+    );
+
+    setShowClaimForm(false);
+    setClaimMessage("");
+
+  } catch (error) {
+    setClaimError(error.message || "Could not submit your claim.");
+  } finally {
+    setClaimSubmitting(false);
+  }
+}
 
   return (
     <div className="reports-page">
@@ -365,17 +420,87 @@ export default function Reports() {
                   {formatDate(selectedReport.date)}
                 </span>
               </div>
+{selectedReport.type === "Found" ? (
+  <div className="claim-section">
 
-              <button
-                className="modal-action"
-                onClick={() =>
-                  alert("Claim functionality will be connected later.")
-                }
-              >
-                {selectedReport.type === "Found"
-                  ? "Claim this item"
-                  : "I found this item"}
-              </button>
+    {!claimSuccess && !showClaimForm && (
+      <button
+        className="modal-action"
+        onClick={() => {
+          setShowClaimForm(true);
+          setClaimError("");
+        }}
+      >
+        Claim this item
+      </button>
+    )}
+
+    {showClaimForm && !claimSuccess && (
+      <form
+        className="claim-form"
+        onSubmit={handleClaimSubmit}
+      >
+        <label htmlFor="claim-message">
+          Why do you believe this item belongs to you?
+        </label>
+
+        <textarea
+          id="claim-message"
+          value={claimMessage}
+          onChange={(event) => setClaimMessage(event.target.value)}
+          placeholder="Describe identifying details that can prove this item is yours..."
+          rows={4}
+          maxLength={1000}
+          required
+        />
+
+        <small>{claimMessage.length}/1000 characters</small>
+
+        {claimError && (
+          <div className="form-error">{claimError}</div>
+        )}
+
+        <button
+          type="submit"
+          className="modal-action"
+          disabled={claimSubmitting}
+        >
+          {claimSubmitting ? "Submitting..." : "Submit claim"}
+        </button>
+
+        <button
+          type="button"
+          className="modal-action"
+          disabled={claimSubmitting}
+          onClick={() => {
+            setShowClaimForm(false);
+            setClaimError("");
+          }}
+        >
+          Cancel
+        </button>
+      </form>
+    )}
+
+    {claimSuccess && (
+      <div className="form-success">
+        {claimSuccess}
+      </div>
+    )}
+
+    {claimError && !showClaimForm && (
+      <div className="form-error">{claimError}</div>
+    )}
+
+  </div>
+) : (
+  <button
+    className="modal-action"
+    onClick={() => navigate("/report?type=Found")}
+  >
+    I found this item
+  </button>
+)}
 
             </div>
           </div>

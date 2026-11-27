@@ -4,6 +4,7 @@ import {
   listMyClaims,
   listAllClaims,
   reviewClaim,
+  markHandedOver,
 } from "../controllers/claimController.js";
 import { authenticate, requireAdmin } from "../middleware/authMiddleware.js";
 
@@ -15,5 +16,6 @@ router.post("/", createClaim);
 router.get("/mine", listMyClaims);
 router.get("/", requireAdmin, listAllClaims);
 router.patch("/:id/review", requireAdmin, reviewClaim);
+router.patch("/:id/handover", requireAdmin, markHandedOver);
 
 export default router;

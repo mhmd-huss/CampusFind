@@ -221,7 +221,10 @@ export async function listReports(req, res) {
     const offset = (page - 1) * limit;
 
     // Public users can only browse approved reports
-    const conditions = ["r.status = ?"];
+    const conditions = [
+      "r.status = ?",
+      "r.returned_at IS NULL"
+    ];
     const values = ["Approved"];
 
     // Filter by report type
@@ -419,7 +422,8 @@ export async function getReportById(req, res) {
        FROM reports r
        JOIN categories c ON r.category_id = c.id
        WHERE r.id = ?
-       AND r.status = 'Approved'`,
+       AND r.status = 'Approved'
+       AND r.returned_at IS NULL`,
       [reportId]
     );
 

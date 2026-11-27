@@ -1,85 +1,25 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, SlidersHorizontal, ClipboardCheck, X } from "lucide-react";
 import StatusBadge from "../components/StatusBadge.jsx";
+import { apiFetch } from "../services/api.js";
 
-const DEFAULT_APPROVAL =
-  "Your claim has been approved. Please contact the administration to arrange collection.";
+const PAGE_SIZE = 10;
 
-// Sample data. Real data will come from the backend.
-const initialClaims = [
-  {
-    id: "CL-101",
-    item: "Black leather wallet",
-    category: "Accessories",
-    location: "Main Library",
-    claimant: "Layla H.",
-    claimDate: "Nov 15, 2026",
-    status: "Pending",
-    message:
-      "I believe this is my wallet. It contains my university ID and some personal cards.",
-    adminNote: "",
-  },
-  {
-    id: "CL-102",
-    item: "Wireless headphones",
-    category: "Electronics",
-    location: "Engineering Building",
-    claimant: "Nadine M.",
-    claimDate: "Nov 16, 2026",
-    status: "Pending",
-    message: "These are mine. The case has a small sticker on the back.",
-    adminNote: "",
-  },
-  {
-    id: "CL-103",
-    item: "Scientific calculator",
-    category: "Study essentials",
-    location: "Room B204",
-    claimant: "Hadi J.",
-    claimDate: "Nov 16, 2026",
-    status: "Pending",
-    message: "I left it after the exam. My initials are engraved on the back.",
-    adminNote: "",
-  },
-  {
-    id: "CL-104",
-    item: "Silver water bottle",
-    category: "Personal Items",
-    location: "University Cafeteria",
-    claimant: "Omar D.",
-    claimDate: "Nov 12, 2026",
-    status: "Approved",
-    message:
-      "This looks like my bottle. It has a small scratch near the bottom.",
-    adminNote: DEFAULT_APPROVAL,
-  },
-  {
-    id: "CL-105",
-    item: "Blue notebook",
-    category: "Stationery",
-    location: "Lecture Hall 2",
-    claimant: "Karim A.",
-    claimDate: "Nov 11, 2026",
-    status: "Rejected",
-    message: "I think this is mine because I lost a similar notebook.",
-    adminNote:
-      "The submitted ownership details did not match the item's identifying features.",
-  },
-  {
-    id: "CL-106",
-    item: "Car keys",
-    category: "Accessories",
-    location: "Student Parking",
-    claimant: "Rima S.",
-    claimDate: "Nov 14, 2026",
-    status: "Approved",
-    message: "The keychain has a red tag with my car's plate number.",
-    adminNote: DEFAULT_APPROVAL,
-  },
-];
+function formatDate(value) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export default function ManageClaims() {
-  const [claims, setClaims] = useState(initialClaims);
+  const [claims, setClaims] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedId, setSelectedId] = useState(null);
@@ -88,21 +28,33 @@ export default function ManageClaims() {
 
   const selectedClaim = claims.find((claim) => claim.id === selectedId);
 
-  const filteredClaims = useMemo(() => {
-    const searchText = search.toLowerCase();
+  useEffect(() => {
+    // Wait 300 ms after the last change, so typing in the search box
+    // doesn't send a request for every single letter.
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          search,
+          status: statusFilter,
+          page,
+          limit: PAGE_SIZE,
+        });
 
-    return claims.filter((claim) => {
-      const matchesSearch =
-        claim.item.toLowerCase().includes(searchText) ||
-        claim.id.toLowerCase().includes(searchText) ||
-        claim.claimant.toLowerCase().includes(searchText);
+        const data = await apiFetch(`/claims?${params}`);
 
-      const matchesStatus =
-        statusFilter === "All" || claim.status === statusFilter;
+        setClaims(data.claims);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        setLoadError("");
+      } catch (err) {
+        setLoadError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
 
-      return matchesSearch && matchesStatus;
-    });
-  }, [claims, search, statusFilter]);
+    return () => clearTimeout(timer);
+  }, [search, statusFilter, page]);
 
   function openClaim(id) {
     setSelectedId(id);
@@ -114,32 +66,77 @@ export default function ManageClaims() {
     setSelectedId(null);
   }
 
-  function decide(status) {
+  async function decide(status) {
     if (status === "Rejected" && !note.trim()) {
       setError("Please explain why this claim is being rejected.");
       return;
     }
 
-    const adminNote = note.trim() || DEFAULT_APPROVAL;
+    try {
+      const data = await apiFetch(`/claims/${selectedId}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, adminNote: note }),
+      });
 
-    setClaims((previous) =>
-      previous.map((claim) =>
-        claim.id === selectedId ? { ...claim, status, adminNote } : claim,
-      ),
-    );
-    closeClaim();
+      setClaims((previous) =>
+        previous.map((claim) =>
+          claim.id === selectedId
+            ? { ...claim, status: data.status, adminNote: data.adminNote }
+            : claim,
+        ),
+      );
+      closeClaim();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
-  function reopenClaim() {
-    setClaims((previous) =>
-      previous.map((claim) =>
-        claim.id === selectedId
-          ? { ...claim, status: "Pending", adminNote: "" }
-          : claim,
-      ),
+  async function reopenClaim() {
+    try {
+      await apiFetch(`/claims/${selectedId}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "Pending" }),
+      });
+
+      setClaims((previous) =>
+        previous.map((claim) =>
+          claim.id === selectedId
+            ? { ...claim, status: "Pending", adminNote: null }
+            : claim,
+        ),
+      );
+      setNote("");
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function markHandedOver() {
+    try {
+      const data = await apiFetch(`/claims/${selectedId}/handover`, {
+        method: "PATCH",
+      });
+
+      setClaims((previous) =>
+        previous.map((claim) =>
+          claim.id === selectedId
+            ? { ...claim, returnedAt: data.returnedAt }
+            : claim,
+        ),
+      );
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="reports-page">
+        <p>Loading claims...</p>
+      </div>
     );
-    setNote("");
-    setError("");
   }
 
   return (
@@ -153,22 +150,21 @@ export default function ManageClaims() {
 
         <div className="reports-count">
           <ClipboardCheck size={19} />
-          <span>{filteredClaims.length} claims</span>
+          <span>{total} claims</span>
         </div>
       </div>
-
-      <p className="sample-note">
-        Sample data. Decisions reset when you reload the page.
-      </p>
 
       <div className="reports-toolbar">
         <div className="reports-search">
           <Search size={19} />
           <input
             type="text"
-            placeholder="Search by item, claim ID, or student..."
+            placeholder="Search by item or student..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
         </div>
 
@@ -176,7 +172,10 @@ export default function ManageClaims() {
           <SlidersHorizontal size={17} />
           <select
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            onChange={(event) => {
+              setStatusFilter(event.target.value);
+              setPage(1);
+            }}
           >
             <option value="All">All statuses</option>
             <option value="Pending">Pending</option>
@@ -188,49 +187,73 @@ export default function ManageClaims() {
 
       <div className="results-label">
         <span>OWNERSHIP CLAIMS</span>
-        <span>{filteredClaims.length} results</span>
+        <span>{total} results</span>
       </div>
+      {loadError && <div className="form-error">{loadError}</div>}
 
-      {filteredClaims.length > 0 ? (
-        <div className="activity-panel admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>ITEM</th>
-                <th>CLAIMANT</th>
-                <th>CLAIMED</th>
-                <th>STATUS</th>
-                <th>ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredClaims.map((claim) => (
-                <tr key={claim.id}>
-                  <td className="muted">{claim.id}</td>
-                  <td>
-                    <strong>{claim.item}</strong>
-                  </td>
-                  <td>{claim.claimant}</td>
-                  <td className="muted">{claim.claimDate}</td>
-                  <td>
-                    <StatusBadge status={claim.status} />
-                  </td>
-                  <td>
-                    <button
-                      className={`row-button ${
-                        claim.status === "Pending" ? "approve" : ""
-                      }`}
-                      onClick={() => openClaim(claim.id)}
-                    >
-                      {claim.status === "Pending" ? "Review" : "View"}
-                    </button>
-                  </td>
+      {claims.length > 0 ? (
+        <>
+          <div className="activity-panel admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>ITEM</th>
+                  <th>CLAIMANT</th>
+                  <th>CLAIMED</th>
+                  <th>STATUS</th>
+                  <th>ACTION</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {claims.map((claim) => (
+                  <tr key={claim.id}>
+                    <td className="muted">CL-{claim.id}</td>
+                    <td>
+                      <strong>{claim.item}</strong>
+                    </td>
+                    <td>{claim.claimant}</td>
+                    <td className="muted">{formatDate(claim.claimDate)}</td>
+                    <td>
+                      <StatusBadge status={claim.status} />
+                    </td>
+                    <td>
+                      <button
+                        className={`row-button ${
+                          claim.status === "Pending" ? "approve" : ""
+                        }`}
+                        onClick={() => openClaim(claim.id)}
+                      >
+                        {claim.status === "Pending" ? "Review" : "View"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 && (
+            <div className="pagination">
+              <button
+                className="row-button"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                className="row-button"
+                disabled={page === totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="reports-empty">
           <ClipboardCheck size={34} />
@@ -253,7 +276,9 @@ export default function ManageClaims() {
               <X size={19} />
             </button>
 
-            <span className="eyebrow">CLAIM REVIEW · {selectedClaim.id}</span>
+            <span className="eyebrow">
+              CLAIM REVIEW · CL-{selectedClaim.id}
+            </span>
             <h2>{selectedClaim.item}</h2>
             <StatusBadge status={selectedClaim.status} />
 
@@ -264,7 +289,7 @@ export default function ManageClaims() {
               </div>
               <div>
                 <span>Claim submitted</span>
-                <strong>{selectedClaim.claimDate}</strong>
+                <strong>{formatDate(selectedClaim.claimDate)}</strong>
               </div>
               <div>
                 <span>Location</span>
@@ -324,11 +349,27 @@ export default function ManageClaims() {
                   <p>{selectedClaim.adminNote}</p>
                 </div>
 
-                <div className="confirm-actions">
-                  <button className="confirm-cancel" onClick={reopenClaim}>
-                    Reopen claim
-                  </button>
-                </div>
+                {selectedClaim.returnedAt && (
+                  <div className="pending-note">
+                    Handed over on {formatDate(selectedClaim.returnedAt)}.
+                  </div>
+                )}
+
+                {!selectedClaim.returnedAt && (
+                  <div className="confirm-actions">
+                    <button className="confirm-cancel" onClick={reopenClaim}>
+                      Reopen claim
+                    </button>
+                    {selectedClaim.status === "Approved" && (
+                      <button
+                        className="confirm-submit"
+                        onClick={markHandedOver}
+                      >
+                        Mark as handed over
+                      </button>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

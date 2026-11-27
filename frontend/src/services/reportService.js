@@ -1,24 +1,19 @@
 
-export const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL, apiFetch } from "./api.js";
 
-// Create a report
+// Keep API_URL exported for existing components
+export { API_URL };
+
+// Create a report with an optional image
 export async function createReport(formData) {
   if (!API_URL) {
     throw new Error("Backend API URL is not configured.");
   }
 
-  const response = await fetch(`${API_URL}/api/reports`, {
+  return apiFetch("/reports", {
     method: "POST",
     body: formData,
   });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message || "Failed to create report.");
-  }
-
-  return result;
 }
 
 // Retrieve reports with search, filters and pagination
@@ -51,16 +46,7 @@ export async function getReports({
   params.append("page", page);
   params.append("limit", limit);
 
-  const response = await fetch(
-    `${API_URL}/api/reports?${params.toString()}`,
-    { signal }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message || "Failed to retrieve reports.");
-  }
-
-  return result;
+  return apiFetch(`/reports?${params.toString()}`, {
+    signal,
+  });
 }

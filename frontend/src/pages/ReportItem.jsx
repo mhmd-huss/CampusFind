@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { createReport } from "../services/reportService.js";
 import {
   Camera,
@@ -19,15 +20,20 @@ const categories = [
 ];
 
 export default function ReportItem() {
-  const [formData, setFormData] = useState({
-    type: "Lost",
-    title: "",
-    category: "",
-    description: "",
-    location: "",
-    date: "",
-    contact: "",
-  });
+  const [searchParams] = useSearchParams();
+
+  const initialType =
+    searchParams.get("type") === "Found" ? "Found" : "Lost";
+
+  const [formData, setFormData] = useState(() => ({
+        type: initialType,
+        title: "",
+        category: "",
+        description: "",
+        location: "",
+        date: "",
+        contact: "",
+      }));
 
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
@@ -122,7 +128,7 @@ async function handleSubmit(event) {
 
   function resetForm() {
     setFormData({
-      type: "Lost",
+      type: initialType,
       title: "",
       category: "",
       description: "",

@@ -4,6 +4,8 @@ import { createNotification } from "../services/notificationService.js";
 const DEFAULT_APPROVAL_NOTE =
   "Your claim has been approved. Please contact the administration to arrange collection.";
 
+const OTHER_CLAIM_NOTE = "This item has been returned to another student.";
+
 export async function createClaim(req, res) {
   try {
     const reportId = Number(req.body.reportId);
@@ -147,7 +149,7 @@ export async function listAllClaims(req, res) {
 
     const [rows] = await pool.query(
       `SELECT c.id, c.message, c.status, c.admin_note, c.created_at,
-              r.title, r.location, cat.name AS category,
+              r.title, r.location, r.returned_at, cat.name AS category,
               u.first_name, u.last_name
        ${from}
        ${where}
@@ -169,6 +171,7 @@ export async function listAllClaims(req, res) {
         status: row.status,
         message: row.message,
         adminNote: row.admin_note,
+        returnedAt: row.returned_at,
       })),
       page,
       limit,
@@ -208,7 +211,7 @@ export async function reviewClaim(req, res) {
     }
 
     const [rows] = await pool.query(
-      `SELECT c.id, c.user_id, r.title
+      `SELECT c.id, c.user_id, c.status, r.title, r.returned_at
        FROM claims c
        JOIN reports r ON r.id = c.report_id
        WHERE c.id = ?`,
@@ -219,6 +222,13 @@ export async function reviewClaim(req, res) {
 
     if (!claim) {
       return res.status(404).json({ message: "Claim not found." });
+    }
+
+    if (claim.returned_at) {
+      return res.status(409).json({
+        message:
+          "This item was already handed over, so its claims can no longer be changed.",
+      });
     }
 
     // Reopen: clear the decision and go back to Pending.
@@ -254,6 +264,82 @@ export async function reviewClaim(req, res) {
     res.json({ id: claimId, status, adminNote: finalNote });
   } catch (error) {
     console.error("ReviewClaim error:", error.message);
+    res
+      .status(500)
+      .json({ message: "Something went wrong. Please try again." });
+  }
+}
+
+export async function markHandedOver(req, res) {
+  try {
+    const claimId = Number(req.params.id);
+
+    const [rows] = await pool.query(
+      `SELECT c.id, c.user_id, c.report_id, c.status, r.title, r.returned_at
+       FROM claims c
+       JOIN reports r ON r.id = c.report_id
+       WHERE c.id = ?`,
+      [claimId],
+    );
+
+    const claim = rows[0];
+
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found." });
+    }
+
+    if (claim.status !== "Approved") {
+      return res
+        .status(400)
+        .json({
+          message: "Only approved claims can be marked as handed over.",
+        });
+    }
+
+    if (claim.returned_at) {
+      return res
+        .status(409)
+        .json({ message: "This item has already been handed over." });
+    }
+
+    await pool.query("UPDATE reports SET returned_at = NOW() WHERE id = ?", [
+      claim.report_id,
+    ]);
+
+    // Close the other pending claims on the same item.
+    const [others] = await pool.query(
+      "SELECT id, user_id FROM claims WHERE report_id = ? AND id != ? AND status = 'Pending'",
+      [claim.report_id, claimId],
+    );
+
+    if (others.length > 0) {
+      await pool.query(
+        `UPDATE claims
+         SET status = 'Rejected', admin_note = ?, reviewed_by = ?, reviewed_at = NOW()
+         WHERE report_id = ? AND id != ? AND status = 'Pending'`,
+        [OTHER_CLAIM_NOTE, req.user.id, claim.report_id, claimId],
+      );
+
+      for (const other of others) {
+        await createNotification(
+          other.user_id,
+          "Claim not approved",
+          `"${claim.title}" was returned to another student.`,
+          "/claims",
+        );
+      }
+    }
+
+    await createNotification(
+      claim.user_id,
+      "Item handed over",
+      `"${claim.title}" has been marked as handed over to you.`,
+      "/claims",
+    );
+
+    res.json({ id: claimId, returnedAt: new Date() });
+  } catch (error) {
+    console.error("MarkHandedOver error:", error.message);
     res
       .status(500)
       .json({ message: "Something went wrong. Please try again." });
