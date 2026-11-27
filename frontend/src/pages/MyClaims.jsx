@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   MapPin,
   CalendarDays,
@@ -9,53 +9,15 @@ import {
   ClipboardList,
   X,
 } from "lucide-react";
+import { apiFetch } from "../services/api.js";
 
-const sampleClaims = [
-  {
-    id: 1,
-    item: "Black leather wallet",
-    category: "Accessories",
-    description:
-      "A black leather wallet with a university ID inside. Found near the library entrance.",
-    location: "Main Library",
-    claimDate: "Nov 14, 2026",
-    reportDate: "Nov 13, 2026",
-    status: "Pending",
-    image: "https://images.unsplash.com/photo-1627123424574-724758594e93?w=700",
-    message:
-      "I believe this is my wallet. It contains my university ID and some personal cards.",
-  },
-  {
-    id: 2,
-    item: "Silver water bottle",
-    category: "Personal Items",
-    description:
-      "Silver insulated water bottle found outside the engineering labs.",
-    location: "Engineering Building",
-    claimDate: "Nov 12, 2026",
-    reportDate: "Nov 11, 2026",
-    status: "Approved",
-    image: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=700",
-    message:
-      "This looks like my bottle. It has a small scratch near the bottom.",
-    adminNote:
-      "Your claim has been approved. Please contact the administration to arrange collection.",
-  },
-  {
-    id: 3,
-    item: "Wireless headphones",
-    category: "Electronics",
-    description: "Black wireless headphones found in a carrying case.",
-    location: "University Cafeteria",
-    claimDate: "Nov 10, 2026",
-    reportDate: "Nov 9, 2026",
-    status: "Rejected",
-    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700",
-    message: "I think these are mine because I lost a similar pair last week.",
-    adminNote:
-      "The submitted ownership details did not match the item's identifying features.",
-  },
-];
+function formatDate(value) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 function StatusBadge({ status }) {
   const icons = {
@@ -73,21 +35,45 @@ function StatusBadge({ status }) {
 }
 
 export default function MyClaims() {
+  const [claims, setClaims] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiFetch("/claims/mine")
+      .then((data) => setClaims(data.claims))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
   const [filter, setFilter] = useState("All");
   const [selectedClaim, setSelectedClaim] = useState(null);
 
-  const filteredClaims = sampleClaims.filter((claim) => {
+  const filteredClaims = claims.filter((claim) => {
     return filter === "All" || claim.status === filter;
   });
 
   const counts = {
-    All: sampleClaims.length,
-    Pending: sampleClaims.filter((claim) => claim.status === "Pending").length,
-    Approved: sampleClaims.filter((claim) => claim.status === "Approved")
-      .length,
-    Rejected: sampleClaims.filter((claim) => claim.status === "Rejected")
-      .length,
+    All: claims.length,
+    Pending: claims.filter((claim) => claim.status === "Pending").length,
+    Approved: claims.filter((claim) => claim.status === "Approved").length,
+    Rejected: claims.filter((claim) => claim.status === "Rejected").length,
   };
+
+  if (loading) {
+    return (
+      <div className="claims-page">
+        <p>Loading your claims...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="claims-page">
+        <div className="form-error">{error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="claims-page">
@@ -103,7 +89,7 @@ export default function MyClaims() {
 
         <div className="claims-total">
           <ClipboardList size={19} />
-          <span>{sampleClaims.length} total claims</span>
+          <span>{claims.length} total claims</span>
         </div>
       </div>
 
@@ -164,7 +150,9 @@ export default function MyClaims() {
           filteredClaims.map((claim) => (
             <article className="claim-card" key={claim.id}>
               <div className="claim-image">
-                <img src={claim.image} alt={claim.item} />
+                {claim.imageUrl && (
+                  <img src={claim.imageUrl} alt={claim.item} />
+                )}
               </div>
 
               <div className="claim-content">
@@ -184,7 +172,7 @@ export default function MyClaims() {
                   </span>
                   <span>
                     <CalendarDays size={14} />
-                    Claimed {claim.claimDate}
+                    Claimed {formatDate(claim.claimDate)}
                   </span>
                 </div>
 
@@ -241,7 +229,9 @@ export default function MyClaims() {
             <h2>{selectedClaim.item}</h2>
 
             <div className="claim-modal-item">
-              <img src={selectedClaim.image} alt={selectedClaim.item} />
+              {selectedClaim.imageUrl && (
+                <img src={selectedClaim.imageUrl} alt={selectedClaim.item} />
+              )}
 
               <div>
                 <span className="claim-category">{selectedClaim.category}</span>
@@ -258,12 +248,12 @@ export default function MyClaims() {
 
               <div>
                 <span>Report date</span>
-                <strong>{selectedClaim.reportDate}</strong>
+                <strong>{formatDate(selectedClaim.reportDate)}</strong>
               </div>
 
               <div>
                 <span>Claim submitted</span>
-                <strong>{selectedClaim.claimDate}</strong>
+                <strong>{formatDate(selectedClaim.claimDate)}</strong>
               </div>
             </div>
 

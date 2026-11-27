@@ -3941,3 +3941,25 @@ a.profile-mini {
     width: min(320px, calc(100vw - 32px));
   }
 }
+
+.dropdown-empty {
+  padding: 24px 15px;
+  color: #929991;
+  font-size: 11px;
+  text-align: center;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  color: #7d8580;
+  font-size: 11px;
+}
+
+.row-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

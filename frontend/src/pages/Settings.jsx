@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Save } from "lucide-react";
+import { apiFetch } from "../services/api.js";
+import { useAuth } from "../hooks/useAuth.js";
 
 function FormMessage({ message }) {
   if (!message) return null;
@@ -12,11 +14,12 @@ function FormMessage({ message }) {
 }
 
 export default function Settings() {
+  const { user, setUser } = useAuth();
   const [profile, setProfile] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    phone: user.phone || "",
   });
 
   const [passwords, setPasswords] = useState({
@@ -49,7 +52,7 @@ export default function Settings() {
     setNotifications((previous) => ({ ...previous, [name]: checked }));
   }
 
-  function handleProfileSubmit(event) {
+  async function handleProfileSubmit(event) {
     event.preventDefault();
 
     if (
@@ -72,14 +75,20 @@ export default function Settings() {
       return;
     }
 
-    // Profile updates will be saved through the backend later.
-    setProfileMessage({
-      type: "success",
-      text: "Profile form is working. Changes will be saved in the backend phase.",
-    });
+    try {
+      const data = await apiFetch("/users/me", {
+        method: "PUT",
+        body: JSON.stringify(profile),
+      });
+
+      setUser(data.user);
+      setProfileMessage({ type: "success", text: "Profile updated." });
+    } catch (error) {
+      setProfileMessage({ type: "error", text: error.message });
+    }
   }
 
-  function handlePasswordSubmit(event) {
+  async function handlePasswordSubmit(event) {
     event.preventDefault();
 
     if (!passwords.current || !passwords.next || !passwords.confirm) {
@@ -106,12 +115,23 @@ export default function Settings() {
       return;
     }
 
-    // Password changes will be handled by the backend later.
-    setPasswordMessage({
-      type: "success",
-      text: "Password form is working. Changes will be applied in the backend phase.",
-    });
-    setPasswords({ current: "", next: "", confirm: "" });
+    try {
+      await apiFetch("/users/me/password", {
+        method: "PUT",
+        body: JSON.stringify({
+          currentPassword: passwords.current,
+          newPassword: passwords.next,
+        }),
+      });
+
+      setPasswordMessage({
+        type: "success",
+        text: "Password updated successfully.",
+      });
+      setPasswords({ current: "", next: "", confirm: "" });
+    } catch (error) {
+      setPasswordMessage({ type: "error", text: error.message });
+    }
   }
 
   function handleNotificationSubmit(event) {

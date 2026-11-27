@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Mail,
   LockKeyhole,
@@ -8,14 +8,22 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
+import { useAuth } from "../hooks/useAuth.js";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  function handleSubmit(e) {
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState(
+    location.state?.registered ? "Account created. You can sign in now." : "",
+  );
+
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (!email.trim() || !password.trim()) {
@@ -23,10 +31,17 @@ function Login() {
       return;
     }
 
-    // Authentication will be connected to the backend later.
-    setMessage(
-      "Login form is working. Authentication will be connected in the backend phase.",
-    );
+    setMessage("");
+    setSubmitting(true);
+
+    try {
+      const user = await login(email.trim(), password);
+      navigate(user.role === "Administrator" ? "/admin" : "/dashboard");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -141,8 +156,12 @@ function Login() {
 
               {message && <div className="auth-message">{message}</div>}
 
-              <button type="submit" className="auth-submit">
-                Sign in
+              <button
+                type="submit"
+                className="auth-submit"
+                disabled={submitting}
+              >
+                {submitting ? "Signing in..." : "Sign in"}
                 <ArrowRight size={18} />
               </button>
             </form>

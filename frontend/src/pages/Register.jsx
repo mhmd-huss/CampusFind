@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   User,
   Mail,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { apiFetch } from "../services/api.js";
 
 function Register() {
   const [firstName, setFirstName] = useState("");
@@ -19,8 +20,10 @@ function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (
@@ -49,10 +52,21 @@ function Register() {
       return;
     }
 
-    // Account creation will be connected to the backend later.
-    setMessage(
-      "Registration form is working. Account creation will be connected in the backend phase.",
-    );
+    setMessage("");
+    setSubmitting(true);
+
+    try {
+      await apiFetch("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ firstName, lastName, email, password }),
+      });
+
+      navigate("/login", { state: { registered: true } });
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -213,8 +227,12 @@ function Register() {
 
               {message && <div className="auth-message">{message}</div>}
 
-              <button type="submit" className="auth-submit">
-                Create account
+              <button
+                type="submit"
+                className="auth-submit"
+                disabled={submitting}
+              >
+                {submitting ? "Creating account..." : "Create account"}
                 <ArrowRight size={18} />
               </button>
             </form>

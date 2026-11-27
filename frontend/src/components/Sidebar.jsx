@@ -17,6 +17,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Brand from "./Brand.jsx";
+import { useAuth } from "../hooks/useAuth.js";
 
 const mainLinks = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -40,6 +41,9 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const isAdmin = pathname.startsWith("/admin");
   const links = isAdmin ? adminLinks : mainLinks;
+
+  const { user } = useAuth();
+  const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
 
   return (
     <>
@@ -113,13 +117,15 @@ export default function Sidebar() {
             onClick={closeMobile}
             className="profile-mini"
           >
-            <div className="avatar">MA</div>
+            <div className="avatar">{initials}</div>
             <div className="profile-copy">
               <strong>
-                {isAdmin ? "CampusFind Admin" : "CampusFind Student"}
+                {user.firstName} {user.lastName}
               </strong>
               <small>
-                {isAdmin ? "Administrator account" : "Student account"}
+                {user.role === "Administrator"
+                  ? "Administrator account"
+                  : "Student account"}
               </small>
             </div>
             <ChevronRight size={16} className="profile-menu" />

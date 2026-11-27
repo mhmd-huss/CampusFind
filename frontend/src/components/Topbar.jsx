@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -8,43 +8,32 @@ import {
   ShieldCheck,
   ArrowLeft,
 } from "lucide-react";
-
-// Sample notifications. Real ones will come from the backend.
-const initialNotifications = [
-  {
-    id: 1,
-    title: "Possible match found",
-    text: "White wireless earbuds may match a found report.",
-    time: "10 min ago",
-    to: "/matches",
-    unread: true,
-  },
-  {
-    id: 2,
-    title: "Claim approved",
-    text: "Your claim for the silver water bottle was approved.",
-    time: "2 hours ago",
-    to: "/claims",
-    unread: true,
-  },
-  {
-    id: 3,
-    title: "Claim not approved",
-    text: "Your claim for the wireless headphones was reviewed.",
-    time: "Yesterday",
-    to: "/claims",
-    unread: false,
-  },
-];
+import { useAuth } from "../hooks/useAuth.js";
+import { apiFetch } from "../services/api.js";
 
 export default function Topbar() {
   const [openMenu, setOpenMenu] = useState(null);
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const isAdmin = pathname.startsWith("/admin");
-  const hasUnread = notifications.some((item) => item.unread);
+  const hasUnread = notifications.some((item) => !item.isRead);
+  useEffect(() => {
+    function load() {
+      apiFetch("/notifications")
+        .then((data) => setNotifications(data.notifications))
+        .catch((error) => console.error(error));
+    }
+
+    load();
+    const timer = setInterval(load, 30000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const { user, logout } = useAuth();
+  const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
 
   function toggleMenu(name) {
     setOpenMenu((current) => (current === name ? null : name));
@@ -54,25 +43,41 @@ export default function Topbar() {
     setOpenMenu(null);
   }
 
-  function openNotification(notification) {
-    setNotifications((previous) =>
-      previous.map((item) =>
-        item.id === notification.id ? { ...item, unread: false } : item,
-      ),
-    );
+  async function openNotification(notification) {
     closeMenu();
-    navigate(notification.to);
+
+    if (!notification.isRead) {
+      try {
+        await apiFetch(`/notifications/${notification.id}/read`, {
+          method: "PATCH",
+        });
+        setNotifications((previous) =>
+          previous.map((item) =>
+            item.id === notification.id ? { ...item, isRead: true } : item,
+          ),
+        );
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    if (notification.link) navigate(notification.link);
   }
 
-  function markAllRead() {
-    setNotifications((previous) =>
-      previous.map((item) => ({ ...item, unread: false })),
-    );
+  async function markAllRead() {
+    try {
+      await apiFetch("/notifications/read-all", { method: "PATCH" });
+      setNotifications((previous) =>
+        previous.map((item) => ({ ...item, isRead: true })),
+      );
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   function signOut() {
     closeMenu();
-    // Real sign out will be handled by the backend later.
+    logout();
     navigate("/login");
   }
 
@@ -112,20 +117,33 @@ export default function Topbar() {
                   Mark all as read
                 </button>
               </div>
+              {notifications.length === 0 && (
+                <div className="dropdown-empty">No notifications yet.</div>
+              )}
 
               {notifications.map((notification) => (
                 <button
                   key={notification.id}
                   className={`notification-item ${
-                    notification.unread ? "unread" : ""
+                    !notification.isRead ? "unread" : ""
                   }`}
                   onClick={() => openNotification(notification)}
                 >
                   <span className="notification-dot" />
                   <span>
                     <strong>{notification.title}</strong>
-                    <small>{notification.text}</small>
-                    <em>{notification.time}</em>
+                    <small>{notification.message}</small>
+                    <em>
+                      {new Date(notification.createdAt).toLocaleString(
+                        "en-US",
+                        {
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        },
+                      )}
+                    </em>
                   </span>
                 </button>
               ))}
@@ -139,17 +157,21 @@ export default function Topbar() {
             aria-expanded={openMenu === "user"}
             onClick={() => toggleMenu("user")}
           >
-            <div className="avatar avatar-small">MA</div>
-            <span>Mahdi</span>
+            <div className="avatar avatar-small">{initials}</div>
+            <span>{user.firstName}</span>
             <ChevronDown size={14} />
           </button>
 
           {openMenu === "user" && (
             <div className="dropdown">
               <div className="dropdown-user">
-                <strong>Mahdi</strong>
+                <strong>
+                  {user.firstName} {user.lastName}
+                </strong>
                 <small>
-                  {isAdmin ? "Administrator account" : "Student account"}
+                  {user.role === "Administrator"
+                    ? "Administrator account"
+                    : "Student account"}
                 </small>
               </div>
 
@@ -162,21 +184,26 @@ export default function Topbar() {
                 Settings
               </Link>
 
-              {isAdmin ? (
-                <Link
-                  to="/dashboard"
-                  className="dropdown-item"
-                  onClick={closeMenu}
-                >
-                  <ArrowLeft size={15} />
-                  Student view
-                </Link>
-              ) : (
-                <Link to="/admin" className="dropdown-item" onClick={closeMenu}>
-                  <ShieldCheck size={15} />
-                  Admin area
-                </Link>
-              )}
+              {user.role === "Administrator" &&
+                (isAdmin ? (
+                  <Link
+                    to="/dashboard"
+                    className="dropdown-item"
+                    onClick={closeMenu}
+                  >
+                    <ArrowLeft size={15} />
+                    Student view
+                  </Link>
+                ) : (
+                  <Link
+                    to="/admin"
+                    className="dropdown-item"
+                    onClick={closeMenu}
+                  >
+                    <ShieldCheck size={15} />
+                    Admin area
+                  </Link>
+                ))}
 
               <button className="dropdown-item" onClick={signOut}>
                 <LogOut size={15} />
