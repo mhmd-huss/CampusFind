@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createReport } from "../services/reportService.js";
 import {
   Camera,
   MapPin,
@@ -33,6 +34,8 @@ export default function ReportItem() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -62,29 +65,60 @@ export default function ReportItem() {
     setImagePreview(URL.createObjectURL(file));
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
 
-    if (
-      !formData.title.trim() ||
-      !formData.category ||
-      !formData.description.trim() ||
-      !formData.location.trim() ||
-      !formData.date ||
-      !formData.contact.trim()
-    ) {
-      setError("Please complete all required fields.");
-      return;
-    }
+async function handleSubmit(event) {
+  event.preventDefault();
+  setError("");
 
-    // Temporary frontend submission.
-    // Later, we will send this data to the backend API.
-    console.log("New report:", formData);
-    console.log("Selected image:", image);
-
-    setSubmitted(true);
+  if (
+    !formData.title.trim() ||
+    !formData.category ||
+    !formData.description.trim() ||
+    !formData.location.trim() ||
+    !formData.date ||
+    !formData.contact.trim()
+  ) {
+    setError("Please complete all required fields.");
+    return;
   }
+
+  // Create FormData to send text fields and the image
+  const data = new FormData();
+
+  data.append("type", formData.type);
+  data.append("title", formData.title.trim());
+  data.append("category", formData.category);
+  data.append("description", formData.description.trim());
+  data.append("location", formData.location.trim());
+  data.append("date", formData.date);
+  data.append("contact", formData.contact.trim());
+
+  // Add the image only when the student selects one
+  if (image) {
+    data.append("image", image);
+  }
+
+  try {
+    setIsSubmitting(true);
+
+    // Send the form to the Express backend
+    const result = await createReport(data);
+
+    console.log("Created report:", result.report);
+
+    // Show the success screen only after a successful response
+    setSubmitted(true);
+
+  } catch (error) {
+    console.error("Report submission error:", error);
+
+    setError(error.message || "Something went wrong. Please try again.");
+
+  } finally {
+    setIsSubmitting(false);
+  }
+}
+
 
   function resetForm() {
     setFormData({
@@ -114,9 +148,8 @@ export default function ReportItem() {
           <span className="eyebrow">REPORT SUBMITTED</span>
           <h1>Your report is ready!</h1>
           <p>
-            Your {formData.type.toLowerCase()} item report has been submitted in
-            this demo. Once the backend is connected, it will be saved and made
-            available to the campus community.
+            Your {formData.type.toLowerCase()} item report has been
+            submitted successfully and is awaiting administrator review.
           </p>
 
           <div className="success-summary">
@@ -365,10 +398,14 @@ export default function ReportItem() {
         <div className="form-footer">
           <p>Fields marked with * are required.</p>
 
-          <button type="submit" className="report-submit-button">
-            <Upload size={17} />
-            Submit report
-          </button>
+          <button
+              type="submit"
+              className="report-submit-button"
+              disabled={isSubmitting}
+            >
+              <Upload size={17} />
+              {isSubmitting ? "Submitting..." : "Submit report"}
+            </button>
         </div>
       </form>
     </div>

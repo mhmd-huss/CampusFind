@@ -10,55 +10,9 @@ import {
 import { Link } from "react-router-dom";
 import SectionHeading from "../components/SectionHeading.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
+import { useEffect, useState } from "react";
+import { getStudentDashboard } from "../services/dashboardService.js";
 
-const activity = [
-  {
-    initials: "EA",
-    color: "lavender",
-    title: "Wireless earbuds",
-    category: "Electronics",
-    place: "Central Library",
-    date: "Today · 10:42 AM",
-    status: "Found",
-  },
-  {
-    initials: "ID",
-    color: "peach",
-    title: "Student ID holder",
-    category: "Personal items",
-    place: "Engineering Building",
-    date: "Yesterday · 3:18 PM",
-    status: "Lost",
-  },
-  {
-    initials: "CL",
-    color: "sage",
-    title: "Scientific calculator",
-    category: "Study essentials",
-    place: "Room B204",
-    date: "Nov 10 · 1:05 PM",
-    status: "Found",
-  },
-];
-
-const suggestions = [
-  {
-    id: "CF-2048",
-    lost: "White wireless earbuds",
-    found: "White earbuds case",
-    location: "Central Library",
-    score: 94,
-    note: "Same category, matching color and nearby report dates.",
-  },
-  {
-    id: "CF-2042",
-    lost: "Blue student ID holder",
-    found: "Blue card wallet",
-    location: "Engineering Building",
-    score: 82,
-    note: "Similar description and reported in the same building.",
-  },
-];
 
 function WelcomePanel() {
   return (
@@ -114,39 +68,45 @@ function WelcomePanel() {
   );
 }
 
-function QuickStats() {
-  const stats = [
+
+function QuickStats({ stats }) {
+  const cards = [
     {
       label: "Your reports",
-      value: "04",
-      detail: "2 lost · 2 found",
+      value: stats?.totalReports ?? 0,
+      detail: `${stats?.lostReports ?? 0} lost · ${stats?.foundReports ?? 0} found`,
       icon: Clock3,
       trend: "Your activity",
     },
     {
       label: "Potential matches",
-      value: "02",
-      detail: "Waiting for your review",
+      value: stats?.potentialMatches ?? 0,
+      detail: "Possible connections found",
       icon: Sparkles,
       trend: "Smart suggestions",
     },
     {
       label: "Items returned",
-      value: "03",
+      value: stats?.returnedItems ?? 0,
       detail: "Back with their owners",
       icon: TrendingUp,
-      trend: "Community impact",
+      trend: "Your recovered items",
     },
   ];
+
   return (
     <section className="stats-grid" aria-label="Your activity summary">
-      {stats.map(({ label, value, detail, icon: Icon, trend }) => (
+      {cards.map(({ label, value, detail, icon: Icon, trend }) => (
         <article className="stat-item" key={label}>
           <div className="stat-top">
             <span>{label}</span>
             <Icon size={17} strokeWidth={1.7} />
           </div>
-          <div className="stat-value">{value}</div>
+
+          <div className="stat-value">
+            {String(value).padStart(2, "0")}
+          </div>
+
           <div className="stat-bottom">
             <span>{detail}</span>
             <small>{trend}</small>
@@ -203,34 +163,119 @@ function MatchCard({ match }) {
   );
 }
 
-function ActivityList() {
+
+function ActivityList({ reports = [] }) {
+  const colors = ["lavender", "peach", "sage"];
+
+  function getInitials(title) {
+    return title
+      .split(" ")
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase();
+  }
+
+  function formatDate(value) {
+    if (!value) return "";
+
+    return new Date(value).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
   return (
     <div className="activity-list">
-      {activity.map((item) => (
-        <article className="activity-row" key={item.title}>
-          <div className={`item-monogram monogram-${item.color}`}>
-            {item.initials}
-          </div>
-          <div className="activity-main">
-            <strong>{item.title}</strong>
-            <span>
-              {item.category} <i>·</i> <MapPin size={12} />
-              {item.place}
-            </span>
-          </div>
-          <div className="activity-meta">
-            <StatusBadge status={item.status} />
-            <small>{item.date}</small>
-          </div>
-        </article>
-      ))}
+      {reports.length > 0 ? (
+        reports.map((item, index) => (
+          <article className="activity-row" key={item.id}>
+            <div className={`item-monogram monogram-${colors[index % colors.length]}`}>
+              {getInitials(item.title)}
+            </div>
+
+            <div className="activity-main">
+              <strong>{item.title}</strong>
+
+              <span>
+                {item.category} <i>·</i>
+                <MapPin size={12} />
+                {item.location}
+              </span>
+            </div>
+
+            <div className="activity-meta">
+              <StatusBadge status={item.type} />
+              <small>{formatDate(item.created_at)}</small>
+            </div>
+          </article>
+        ))
+      ) : (
+        <p>No recent approved reports yet.</p>
+      )}
     </div>
   );
 }
 
+
 export default function Dashboard() {
+  const [data, setData] = useState({
+    stats: {
+      totalReports: 0,
+      lostReports: 0,
+      foundReports: 0,
+      potentialMatches: 0,
+      returnedItems: 0,
+    },
+    suggestions: [],
+    recentReports: [],
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDashboard() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const result = await getStudentDashboard({
+          signal: controller.signal,
+        });
+
+        setData(result);
+
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Student dashboard error:", err);
+          setError(err.message || "Could not load dashboard.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadDashboard();
+
+    return () => controller.abort();
+  }, []);
+
+  function formatReasons(value) {
+    if (!value) return "Potential similarity detected.";
+
+    return String(value).split(";").join(", ");
+  }
+
   return (
     <div className="dashboard-page">
+
       <div className="page-intro">
         <div>
           <span className="eyebrow">
@@ -241,64 +286,102 @@ export default function Dashboard() {
               year: "numeric",
             })}
           </span>
+
           <h2>
             Good to see you<span className="greeting-dot">.</span>
           </h2>
+
           <p>Here's what's happening around your campus.</p>
         </div>
+
         <Link to="/report" className="button button-primary">
           <Plus size={17} /> New report
         </Link>
       </div>
+
       <WelcomePanel />
-      <QuickStats />
-      <section className="dashboard-section matches-section">
-        <SectionHeading
-          eyebrow="POWERED BY SMART MATCHING"
-          title="A possible happy ending"
-          action={
-            <Link to="/matches" className="text-link">
-              See all matches <ArrowRight size={15} />
-            </Link>
-          }
-        />
-        <div className="matches-intro">
-          <span className="matches-spark">
-            <Sparkles size={17} />
-          </span>
-          <p>
-            CampusFind compares lost and found reports to surface items that may
-            belong together.
-          </p>
-        </div>
-        <div className="matches-grid">
-          {suggestions.map((match) => (
-            <MatchCard match={match} key={match.id} />
-          ))}
-        </div>
-      </section>
-      <section className="dashboard-section activity-section">
-        <SectionHeading
-          eyebrow="FROM AROUND CAMPUS"
-          title="Recently reported"
-          action={
-            <Link to="/reports" className="text-link">
-              Browse all reports <ArrowRight size={15} />
-            </Link>
-          }
-        />
-        <div className="activity-panel">
-          <ActivityList />
-        </div>
-      </section>
-      <section className="closing-note">
-        <div className="closing-mark">“</div>
-        <p>
-          One person's lost item can be another person's chance to make
-          someone's day.
-        </p>
-        <span>THAT'S THE CAMPUSFIND SPIRIT</span>
-      </section>
+
+      {loading && <p>Loading your dashboard...</p>}
+
+      {error && <p className="form-error">{error}</p>}
+
+      {!loading && !error && (
+        <>
+          <QuickStats stats={data.stats} />
+
+          <section className="dashboard-section matches-section">
+
+            <SectionHeading
+              eyebrow="POWERED BY SMART MATCHING"
+              title="A possible happy ending"
+              action={
+                <Link to="/matches" className="text-link">
+                  See all matches <ArrowRight size={15} />
+                </Link>
+              }
+            />
+
+            <div className="matches-intro">
+              <span className="matches-spark">
+                <Sparkles size={17} />
+              </span>
+
+              <p>
+                CampusFind compares lost and found reports to surface
+                items that may belong together.
+              </p>
+            </div>
+
+            <div className="matches-grid">
+              {data.suggestions.length > 0 ? (
+                data.suggestions.map((match) => (
+                  <MatchCard
+                    key={match.match_id}
+                    match={{
+                      id: match.match_id,
+                      score: match.score,
+                      lost: match.lost_title,
+                      found: match.found_title,
+                      location: match.location,
+                      note: formatReasons(match.reasons),
+                    }}
+                  />
+                ))
+              ) : (
+                <p>No potential matches yet.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="dashboard-section activity-section">
+
+            <SectionHeading
+              eyebrow="FROM AROUND CAMPUS"
+              title="Recently reported"
+              action={
+                <Link to="/reports" className="text-link">
+                  Browse all reports <ArrowRight size={15} />
+                </Link>
+              }
+            />
+
+            <div className="activity-panel">
+              <ActivityList reports={data.recentReports} />
+            </div>
+
+          </section>
+
+          <section className="closing-note">
+            <div className="closing-mark">“</div>
+            <p>
+              One person's lost item can be another person's
+              chance to make someone's day.
+            </p>
+            <span>THAT'S THE CAMPUSFIND SPIRIT</span>
+          </section>
+        </>
+      )}
+
     </div>
   );
 }

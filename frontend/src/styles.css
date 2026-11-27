@@ -3941,3 +3941,416 @@ a.profile-mini {
     width: min(320px, calc(100vw - 32px));
   }
 }
+
+/* =========================================
+   CAMPUSFIND MATCH DESIGN FIXES
+   Separates Dashboard and Matches styling
+========================================= */
+
+/* ---------- DASHBOARD MATCH SECTION ---------- */
+
+.dashboard-page .matches-section > .matches-intro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.dashboard-page .matches-section > .matches-intro p {
+  margin: 0;
+  font-size: 10px;
+  color: #858d82;
+  line-height: 1.5;
+}
+
+.dashboard-page .matches-section .matches-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  align-items: start;
+}
+
+.dashboard-page .matches-section .match-card {
+  display: block;
+  min-width: 0;
+  padding: 16px 17px 0;
+  overflow: visible;
+  border: 1px solid #e8e6dc;
+  border-radius: 7px;
+  background: var(--white);
+}
+
+.dashboard-page .matches-section .match-card-top {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+}
+
+.dashboard-page .matches-section .match-score {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 3px;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  color: #55765e;
+}
+
+.dashboard-page .matches-section .match-score strong {
+  font: 700 21px Manrope;
+}
+
+.dashboard-page .matches-section .match-score small {
+  font-size: 8px;
+  color: #8a968a;
+}
+
+.dashboard-page .matches-section .match-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0;
+  padding: 0;
+}
+
+.dashboard-page .matches-section .match-object {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dashboard-page .matches-section .object-symbol {
+  flex: none;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+
+.dashboard-page .matches-section .match-object div {
+  min-width: 0;
+}
+
+.dashboard-page .matches-section .match-object small {
+  display: block;
+  font-size: 7px;
+  margin-bottom: 4px;
+}
+
+.dashboard-page .matches-section .match-object strong {
+  display: block;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page .matches-section .match-connector {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 1px;
+  padding: 0;
+  background: #d7ddd3;
+  color: inherit;
+}
+
+.dashboard-page .matches-section .match-connector > span {
+  position: absolute;
+  display: block;
+  width: 5px;
+  height: 5px;
+  left: calc(50% - 2px);
+  top: -2px;
+  border-radius: 50%;
+  background: #9caf9a;
+}
+
+/* Dashboard responsive layout */
+
+@media (max-width: 900px) {
+  .dashboard-page .matches-section .matches-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-page .matches-section .match-comparison {
+    grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+    gap: 7px;
+  }
+}
+
+
+/* ---------- POTENTIAL MATCHES PAGE ---------- */
+
+/* Equal-sized comparison cards */
+.matches-page .match-comparison {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(85px, 105px)
+    minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+/* Report card */
+.matches-page .match-report {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #ecede7;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+/* Image area */
+.matches-page .match-report-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 170px;
+  min-height: 170px;
+  overflow: hidden;
+  background: #eceee8;
+}
+
+.matches-page .match-report-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+}
+
+/* Proper placeholder when no image is uploaded */
+.matches-page .match-image-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #829487;
+  background: linear-gradient(145deg, #f0f1eb, #e7ebe3);
+}
+
+.matches-page .match-image-placeholder svg {
+  width: 38px;
+  height: 38px;
+  color: #849889;
+  stroke-width: 1.5;
+}
+
+/* Report text */
+.matches-page .match-report-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 15px;
+}
+
+.matches-page .match-report-content h3 {
+  margin: 7px 0;
+  color: #34443a;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.matches-page .match-report-content > p {
+  min-height: 0;
+  flex: 1;
+  margin: 0 0 14px;
+  color: #7d8580;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Location and date */
+.matches-page .match-report-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0ea;
+}
+
+.matches-page .match-report-meta span {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 7px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.matches-page .match-report-meta svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Center connector */
+.matches-page .match-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  overflow: visible;
+  color: #64836b;
+}
+
+.matches-page .match-connector > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #eaf0e9;
+}
+
+.matches-page .match-connector > div {
+  width: 1px;
+  height: 17px;
+  flex: none;
+  background: #d8e1d6;
+}
+
+.matches-page .match-connector small {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 2px;
+  color: #718477;
+  font-size: 9px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+/* Reasons section */
+.matches-page .match-card-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 17px 20px;
+  border-top: 1px solid #eef0e9;
+  background: #fbfcf9;
+}
+
+.matches-page .match-reasons {
+  min-width: 0;
+}
+
+.matches-page .reason-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 9px 15px;
+}
+
+.matches-page .reason-list span {
+  display: inline-flex;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+  color: #627268;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.matches-page .reason-list svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Responsive comparison layout */
+@media (max-width: 850px) {
+  .matches-page .match-comparison {
+    grid-template-columns:
+      minmax(0, 1fr)
+      76px
+      minmax(0, 1fr);
+    gap: 9px;
+    padding: 15px;
+  }
+
+  .matches-page .match-card-bottom {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .matches-page .match-details-button {
+    justify-content: center;
+  }
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+  .matches-page .match-comparison {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .matches-page .match-report-image {
+    height: 185px;
+    min-height: 185px;
+  }
+
+  .matches-page .match-connector {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .matches-page .match-connector > div {
+    width: 25px;
+    height: 1px;
+  }
+
+  .matches-page .match-card-bottom {
+    padding: 15px;
+  }
+
+  .matches-page .match-details-button {
+    width: 100%;
+  }
+}
+
+/* Fix sparkle icon overlapping Possible match text */
+.matches-page .match-connector > span {
+  position: static;
+  left: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  inset: auto;
+  flex: 0 0 38px;
+}
