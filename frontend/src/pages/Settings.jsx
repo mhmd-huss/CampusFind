@@ -6,8 +6,15 @@ import { useAuth } from "../hooks/useAuth.js";
 function FormMessage({ message }) {
   if (!message) return null;
 
+  const messageClass =
+    message.type === "error"
+      ? "form-error"
+      : message.type === "info"
+        ? "settings-info"
+        : "form-success";
+
   return (
-    <div className={message.type === "error" ? "form-error" : "form-success"}>
+    <div className={messageClass} role="status" aria-live="polite">
       {message.text}
     </div>
   );
@@ -35,7 +42,7 @@ export default function Settings() {
 
   const [profileMessage, setProfileMessage] = useState(null);
   const [passwordMessage, setPasswordMessage] = useState(null);
-  const [notificationMessage, setNotificationMessage] = useState(null);
+
 
   function handleProfileChange(event) {
     const { name, value } = event.target;
@@ -134,15 +141,6 @@ export default function Settings() {
     }
   }
 
-  function handleNotificationSubmit(event) {
-    event.preventDefault();
-
-    // Preferences will be saved through the backend later.
-    setNotificationMessage({
-      type: "success",
-      text: "Preferences form is working. They will be saved in the backend phase.",
-    });
-  }
 
   return (
     <div className="report-form-page">
@@ -299,10 +297,7 @@ export default function Settings() {
       </form>
 
       {/* Notifications */}
-      <form
-        className="report-form settings-card"
-        onSubmit={handleNotificationSubmit}
-      >
+      <div className="report-form settings-card">
         <section className="form-section">
           <div className="form-section-heading">
             <div>
@@ -342,20 +337,28 @@ export default function Settings() {
             <span className="toggle-track" />
           </label>
 
-          <FormMessage message={notificationMessage} />
+          <FormMessage
+            message={{
+              type: "info",
+              text: "These options are a preview only. Your selections are not saved to your account yet and will reset when you leave this page.",
+            }}
+          />
         </section>
 
         <div className="form-footer">
-          <p>
-            Notifications will be sent by email once the backend is connected.
-          </p>
+          <p>Preference saving is not available yet.</p>
 
-          <button type="submit" className="report-submit-button">
+          <button
+            type="button"
+            className="report-submit-button"
+            disabled
+            title="Saving notification preferences will be available in a future update."
+          >
             <Save size={17} />
-            Save preferences
+            Coming soon
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
