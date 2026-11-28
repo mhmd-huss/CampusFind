@@ -67,7 +67,7 @@ export async function login(req, res) {
     }
 
     const [rows] = await pool.query(
-      "SELECT id, first_name, last_name, email, phone, password_hash, role, status FROM users WHERE email = ?",
+      "SELECT id, first_name, last_name, email, phone, notify_matches, notify_claims, password_hash, role, status FROM users WHERE email = ?",
       [email.trim().toLowerCase()],
     );
 
@@ -99,6 +99,8 @@ export async function login(req, res) {
         lastName: user.last_name,
         email: user.email,
         phone: user.phone,
+        notifyMatches: Boolean(user.notify_matches),
+        notifyClaims: Boolean(user.notify_claims),
         role: user.role,
       },
     });
@@ -113,7 +115,7 @@ export async function login(req, res) {
 export async function getMe(req, res) {
   try {
     const [rows] = await pool.query(
-      "SELECT id, first_name, last_name, email, phone, role FROM users WHERE id = ?",
+      "SELECT id, first_name, last_name, email, phone, notify_matches, notify_claims, role FROM users WHERE id = ?",
       [req.user.id],
     );
 
@@ -126,6 +128,8 @@ export async function getMe(req, res) {
         lastName: user.last_name,
         email: user.email,
         phone: user.phone,
+        notifyMatches: Boolean(user.notify_matches),
+        notifyClaims: Boolean(user.notify_claims),
         role: user.role,
       },
     });

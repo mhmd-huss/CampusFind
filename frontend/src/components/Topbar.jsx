@@ -7,6 +7,7 @@ import {
   LogOut,
   ShieldCheck,
   ArrowLeft,
+  X,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
 import { apiFetch } from "../services/api.js";
@@ -75,6 +76,24 @@ export default function Topbar() {
     }
   }
 
+  async function deleteNotification(id) {
+    try {
+      await apiFetch(`/notifications/${id}`, { method: "DELETE" });
+      setNotifications((previous) => previous.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function clearAll() {
+    try {
+      await apiFetch("/notifications", { method: "DELETE" });
+      setNotifications([]);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   function signOut() {
     closeMenu();
     logout();
@@ -113,39 +132,56 @@ export default function Topbar() {
             <div className="dropdown notifications-dropdown">
               <div className="dropdown-header">
                 <strong>Notifications</strong>
-                <button onClick={markAllRead} disabled={!hasUnread}>
-                  Mark all as read
-                </button>
+                <div className="dropdown-header-actions">
+                  <button onClick={markAllRead} disabled={!hasUnread}>
+                    Mark all as read
+                  </button>
+                  <button
+                    onClick={clearAll}
+                    disabled={notifications.length === 0}
+                  >
+                    Clear all
+                  </button>
+                </div>
               </div>
               {notifications.length === 0 && (
                 <div className="dropdown-empty">No notifications yet.</div>
               )}
 
               {notifications.map((notification) => (
-                <button
-                  key={notification.id}
-                  className={`notification-item ${
-                    !notification.isRead ? "unread" : ""
-                  }`}
-                  onClick={() => openNotification(notification)}
-                >
-                  <span className="notification-dot" />
-                  <span>
-                    <strong>{notification.title}</strong>
-                    <small>{notification.message}</small>
-                    <em>
-                      {new Date(notification.createdAt).toLocaleString(
-                        "en-US",
-                        {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        },
-                      )}
-                    </em>
-                  </span>
-                </button>
+                <div key={notification.id} className="notification-row">
+                  <button
+                    className={`notification-item ${
+                      !notification.isRead ? "unread" : ""
+                    }`}
+                    onClick={() => openNotification(notification)}
+                  >
+                    <span className="notification-dot" />
+                    <span>
+                      <strong>{notification.title}</strong>
+                      <small>{notification.message}</small>
+                      <em>
+                        {new Date(notification.createdAt).toLocaleString(
+                          "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          },
+                        )}
+                      </em>
+                    </span>
+                  </button>
+
+                  <button
+                    className="notification-delete"
+                    onClick={() => deleteNotification(notification.id)}
+                    aria-label="Delete notification"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
               ))}
             </div>
           )}

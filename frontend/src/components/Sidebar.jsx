@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -18,12 +18,13 @@ import {
 } from "lucide-react";
 import Brand from "./Brand.jsx";
 import { useAuth } from "../hooks/useAuth.js";
+import { apiFetch } from "../services/api.js";
 
 const mainLinks = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/reports", label: "Browse items", icon: Search },
   { to: "/report", label: "Report an item", icon: Plus },
-  { to: "/matches", label: "Potential matches", icon: Sparkles, count: "2" },
+  { to: "/matches", label: "Potential matches", icon: Sparkles },
   { to: "/claims", label: "My claims", icon: ClipboardList },
 ];
 
@@ -43,6 +44,15 @@ export default function Sidebar() {
   const links = isAdmin ? adminLinks : mainLinks;
 
   const { user } = useAuth();
+  const [matchCount, setMatchCount] = useState(0);
+
+  useEffect(() => {
+    apiFetch("/matches?limit=1")
+      .then((data) => setMatchCount(data.pagination.totalMatches))
+      .catch(() => setMatchCount(0));
+  }, [pathname]);
+
+  const badges = { "/matches": matchCount };
   const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
 
   return (
@@ -76,7 +86,7 @@ export default function Sidebar() {
           {isAdmin ? "ADMINISTRATION" : "WORKSPACE"}
         </div>
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {links.map(({ to, label, icon: Icon, count }) => (
+          {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -88,7 +98,9 @@ export default function Sidebar() {
             >
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
-              {count && <span className="nav-count">{count}</span>}
+              {badges[to] > 0 && (
+                <span className="nav-count">{badges[to]}</span>
+              )}
             </NavLink>
           ))}
         </nav>

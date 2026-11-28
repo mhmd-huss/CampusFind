@@ -3,6 +3,8 @@ import {
   listNotifications,
   markAsRead,
   markAllAsRead,
+  deleteNotification,
+  clearNotifications,
 } from "../controllers/notificationController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 
@@ -14,5 +16,7 @@ router.use(authenticate);
 router.get("/", listNotifications);
 router.patch("/read-all", markAllAsRead);
 router.patch("/:id/read", markAsRead);
+router.delete("/", clearNotifications);
+router.delete("/:id", deleteNotification);
 
 export default router;

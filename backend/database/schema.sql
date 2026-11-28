@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(45) NULL,
   role ENUM('Student', 'Administrator') NOT NULL DEFAULT 'Student',
   status ENUM('Active', 'Suspended') NOT NULL DEFAULT 'Active',
+  notify_matches TINYINT NOT NULL DEFAULT 1,
+  notify_claims TINYINT NOT NULL DEFAULT 1,
   created_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE INDEX uq_users_email (email)

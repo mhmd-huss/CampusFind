@@ -36,13 +36,14 @@ export default function Settings() {
   });
 
   const [notifications, setNotifications] = useState({
-    matches: true,
-    claims: true,
+    matches: user.notifyMatches ?? true,
+    claims: user.notifyClaims ?? true,
   });
 
   const [profileMessage, setProfileMessage] = useState(null);
   const [passwordMessage, setPasswordMessage] = useState(null);
 
+  const [notificationMessage, setNotificationMessage] = useState(null);
 
   function handleProfileChange(event) {
     const { name, value } = event.target;
@@ -88,7 +89,7 @@ export default function Settings() {
         body: JSON.stringify(profile),
       });
 
-      setUser(data.user);
+      setUser((previous) => ({ ...previous, ...data.user }));
       setProfileMessage({ type: "success", text: "Profile updated." });
     } catch (error) {
       setProfileMessage({ type: "error", text: error.message });
@@ -141,6 +142,25 @@ export default function Settings() {
     }
   }
 
+  async function handleNotificationSubmit(event) {
+    event.preventDefault();
+
+    try {
+      const data = await apiFetch("/users/me/notifications", {
+        method: "PUT",
+        body: JSON.stringify(notifications),
+      });
+
+      setUser((previous) => ({
+        ...previous,
+        notifyMatches: data.notifyMatches,
+        notifyClaims: data.notifyClaims,
+      }));
+      setNotificationMessage({ type: "success", text: "Preferences saved." });
+    } catch (error) {
+      setNotificationMessage({ type: "error", text: error.message });
+    }
+  }
 
   return (
     <div className="report-form-page">
@@ -297,7 +317,10 @@ export default function Settings() {
       </form>
 
       {/* Notifications */}
-      <div className="report-form settings-card">
+      <form
+        className="report-form settings-card"
+        onSubmit={handleNotificationSubmit}
+      >
         <section className="form-section">
           <div className="form-section-heading">
             <div>
@@ -337,28 +360,18 @@ export default function Settings() {
             <span className="toggle-track" />
           </label>
 
-          <FormMessage
-            message={{
-              type: "info",
-              text: "These options are a preview only. Your selections are not saved to your account yet and will reset when you leave this page.",
-            }}
-          />
+          <FormMessage message={notificationMessage} />
         </section>
 
         <div className="form-footer">
-          <p>Preference saving is not available yet.</p>
+          <p>These apply to new notifications only.</p>
 
-          <button
-            type="button"
-            className="report-submit-button"
-            disabled
-            title="Saving notification preferences will be available in a future update."
-          >
+          <button type="submit" className="report-submit-button">
             <Save size={17} />
-            Coming soon
+            Save preferences
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

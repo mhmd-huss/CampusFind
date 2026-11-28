@@ -215,3 +215,27 @@ export async function updateUserStatus(req, res) {
       .json({ message: "Something went wrong. Please try again." });
   }
 }
+
+export async function updateNotificationPreferences(req, res) {
+  try {
+    const { matches, claims } = req.body;
+
+    if (typeof matches !== "boolean" || typeof claims !== "boolean") {
+      return res
+        .status(400)
+        .json({ message: "Invalid notification preferences." });
+    }
+
+    await pool.query(
+      "UPDATE users SET notify_matches = ?, notify_claims = ? WHERE id = ?",
+      [matches, claims, req.user.id],
+    );
+
+    res.json({ notifyMatches: matches, notifyClaims: claims });
+  } catch (error) {
+    console.error("UpdateNotificationPreferences error:", error.message);
+    res
+      .status(500)
+      .json({ message: "Something went wrong. Please try again." });
+  }
+}

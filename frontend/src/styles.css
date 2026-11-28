@@ -3942,7 +3942,6 @@ a.profile-mini {
   }
 }
 
-
 /* =========================================
    CAMPUSFIND MATCH DESIGN FIXES
    Separates Dashboard and Matches styling
@@ -4093,7 +4092,6 @@ a.profile-mini {
     gap: 7px;
   }
 }
-
 
 /* ---------- POTENTIAL MATCHES PAGE ---------- */
 
@@ -4354,7 +4352,7 @@ a.profile-mini {
   bottom: auto;
   inset: auto;
   flex: 0 0 38px;
-  }
+}
 
 .dropdown-empty {
   padding: 24px 15px;
@@ -4430,7 +4428,9 @@ a.profile-mini {
   line-height: 1.55;
   resize: vertical;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .report-modal-content .claim-form > textarea:focus {
@@ -4517,4 +4517,55 @@ a.profile-mini {
   width: 48px;
   height: 48px;
   stroke-width: 1.5;
+}
+
+/* NOTIFICATION DELETE */
+
+.notifications-dropdown {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.notifications-dropdown .dropdown-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+
+.dropdown-header-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.notification-row {
+  position: relative;
+}
+
+.notification-row .notification-item {
+  padding-right: 42px;
+}
+
+.notification-row:last-child .notification-item {
+  border-bottom: 0;
+}
+
+.notification-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #a0a69d;
+  cursor: pointer;
+}
+
+.notification-delete:hover {
+  background: #eceee7;
+  color: #a34f36;
 }

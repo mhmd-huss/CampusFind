@@ -70,3 +70,38 @@ export async function markAllAsRead(req, res) {
       .json({ message: "Something went wrong. Please try again." });
   }
 }
+
+export async function deleteNotification(req, res) {
+  try {
+    const [result] = await pool.query(
+      "DELETE FROM notifications WHERE id = ? AND user_id = ?",
+      [Number(req.params.id), req.user.id],
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Notification not found." });
+    }
+
+    res.json({ id: Number(req.params.id) });
+  } catch (error) {
+    console.error("DeleteNotification error:", error.message);
+    res
+      .status(500)
+      .json({ message: "Something went wrong. Please try again." });
+  }
+}
+
+export async function clearNotifications(req, res) {
+  try {
+    await pool.query("DELETE FROM notifications WHERE user_id = ?", [
+      req.user.id,
+    ]);
+
+    res.json({ message: "All notifications deleted." });
+  } catch (error) {
+    console.error("ClearNotifications error:", error.message);
+    res
+      .status(500)
+      .json({ message: "Something went wrong. Please try again." });
+  }
+}
