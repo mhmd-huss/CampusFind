@@ -31,3 +31,15 @@ export async function apiFetch(path, options = {}) {
 
   return data;
 }
+
+// Turns a stored image path like "/uploads/reports/x.jpg" into a full address
+// on the backend server (the image files are served from the server root, not /api).
+export function getImageUrl(imagePath) {
+  if (!imagePath) return null;
+
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+
+  const serverUrl = API_URL.replace(/\/api\/?$/, "");
+
+  return `${serverUrl}${imagePath.startsWith("/") ? "" : "/"}${imagePath}`;
+}

@@ -9,7 +9,7 @@ import {
   ClipboardList,
   X,
 } from "lucide-react";
-import { apiFetch } from "../services/api.js";
+import { apiFetch, getImageUrl } from "../services/api.js";
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString("en-US", {
@@ -41,7 +41,14 @@ export default function MyClaims() {
 
   useEffect(() => {
     apiFetch("/claims/mine")
-      .then((data) => setClaims(data.claims))
+      .then((data) =>
+        setClaims(
+          data.claims.map((claim) => ({
+            ...claim,
+            imageUrl: getImageUrl(claim.imageUrl),
+          })),
+        ),
+      )
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
